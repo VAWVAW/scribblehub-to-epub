@@ -304,9 +304,13 @@ class ScribbleBook:
         self.cover_url = soup.find(property="og:image")["content"] or ""
         self.add_asset(self.cover_url)
 
-        self.date = arrow.get(
-            soup.find("span", title=DATE_MATCH)["title"][14:], "MMM D, YYYY hh:mm A"
-        )
+        try:
+            self.date = arrow.get(
+                soup.find("span", title=DATE_MATCH)["title"][14:], "MMM D, YYYY hh:mm A"
+            )
+        except arrow.parser.ParserMatchError:
+            arw = arrow.utcnow()
+            self.date = arw.dehumanize(soup.find("span", title=DATE_MATCH)["title"][14:])
         description = soup.find(class_="wi_fic_desc")
         self.intro = ftfy.fix_text(description.prettify())
         self.description = ftfy.fix_text(description.text)
@@ -353,9 +357,13 @@ class ScribbleBook:
                 chapter = ScribbleChapter(self, chapter_tag.a["href"], self.connection)
                 chapter.index = int(chapter_tag["order"])
                 chapter.title = chapter_tag.a.text
-                chapter.date = arrow.get(
-                    chapter_tag.span["title"], "MMM D, YYYY hh:mm A"
-                )
+                try:
+                    chapter.date = arrow.get(
+                        chapter_tag.span["title"], "MMM D, YYYY hh:mm A"
+                    )
+                except arrow.parser.ParserMatchError:
+                    arw = arrow.utcnow()
+                    chapter.date = arw.dehumanize(chapter_tag.span["title"])
                 self.chapters.append(chapter)
 
         self.chapters.sort(key=lambda x: x.index)
